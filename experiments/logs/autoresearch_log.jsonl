@@ -1,0 +1,64 @@
+{"timestamp": "2026-04-22T11:29:01.336664", "run_name": "baseline_lgbm_2019", "metrics": {"mae": 24176.779324274892, "rmse": 75534.83619926336, "r2": 0.997915618331404, "cv_mae": 562505.8220755042, "cv_rmse": 779914.7499598571, "cv_r2": 0.7759943237603827}, "params": {"feature_set": ["calendar", "derived", "lags"], "model": "lgbm"}}
+{"timestamp": "2026-04-22T11:32:29.406394", "run_name": "baseline_lgbm_alldata", "metrics": {"mae": 63355.003419435496, "rmse": 97408.79390477948, "r2": 0.998623300503927, "cv_mae": 741200.8038784334, "cv_rmse": 1055243.8790509787, "cv_r2": 0.8041777451544719}, "params": {"feature_set": ["calendar", "derived", "lags"], "model": "lgbm"}}
+{"timestamp": "2026-04-22T11:33:53.847691", "run_name": "lgbm_rolling_alldata", "metrics": {"mae": 57769.276300147474, "rmse": 93232.62485110572, "r2": 0.9987383420978764, "cv_mae": 759108.236369795, "cv_rmse": 1082345.1344273004, "cv_r2": 0.7949977616026178}, "params": {"feature_set": ["calendar", "derived", "lags", "rolling"], "model": "lgbm"}}
+{"timestamp": "2026-04-22T11:35:25.715623", "run_name": "lgbm_full_alldata", "metrics": {"mae": 48741.403961956574, "rmse": 80893.6403753415, "r2": 0.9990501947861831, "cv_mae": 772178.7795851022, "cv_rmse": 1093284.658554469, "cv_r2": 0.7914793488070982}, "params": {"feature_set": ["calendar", "fourier", "derived", "lags", "rolling"], "model": "lgbm"}}
+{"timestamp": "2026-04-22T11:36:51.316489", "run_name": "lgbm_full_2016", "metrics": {"mae": 24996.447670516536, "rmse": 62086.08444864908, "r2": 0.9994552607351764, "cv_mae": 658548.8366872282, "cv_rmse": 894414.27260222, "cv_r2": 0.7851849167172339}, "params": {"feature_set": ["calendar", "fourier", "derived", "lags", "rolling"], "model": "lgbm"}}
+{"timestamp": "2026-04-22T11:38:01.053711", "run_name": "lgbm_full_2019", "metrics": {"mae": 14701.334445763834, "rmse": 47747.169959582265, "r2": 0.9991677273370103, "cv_mae": 569524.2117439893, "cv_rmse": 785927.8373918807, "cv_r2": 0.7733203687721041}, "params": {"feature_set": ["calendar", "fourier", "derived", "lags", "rolling"], "model": "lgbm"}}
+{"timestamp": "2026-04-22T11:39:10.976448", "run_name": "lgbm_full_2020", "metrics": {"mae": 16116.932174481002, "rmse": 52152.29511244887, "r2": 0.9990109564546837, "cv_mae": 602160.2802479687, "cv_rmse": 821393.0218715458, "cv_r2": 0.7417360685825717}, "params": {"feature_set": ["calendar", "fourier", "derived", "lags", "rolling"], "model": "lgbm"}}
+{"timestamp": "2026-04-22T11:40:57.936939", "run_name": "xgb_full_alldata", "metrics": {"mae": 230566.12726578806, "rmse": 304271.461977358, "r2": 0.9865621981837263, "cv_mae": 782951.4821633612, "cv_rmse": 1083054.4137073716, "cv_r2": 0.7970470226009855}, "params": {"feature_set": ["calendar", "fourier", "derived", "lags", "rolling"], "model": "xgb"}}
+{"timestamp": "2026-04-22T11:42:32.981039", "run_name": "lgbm_complex_alldata", "metrics": {"mae": 104243.76783316914, "rmse": 147718.67716227073, "r2": 0.9968327918304104, "cv_mae": 775328.5637776564, "cv_rmse": 1093303.9270321806, "cv_r2": 0.7911417104142723}, "params": {"feature_set": ["calendar", "fourier", "derived", "lags", "rolling"], "model": "lgbm_complex"}}
+{"timestamp": "2026-04-22T11:43:49.555688", "run_name": "lgbm_conservative_alldata", "metrics": {"mae": 355643.1456549592, "rmse": 478787.9247250115, "r2": 0.9667269841580871, "cv_mae": 775515.8171225403, "cv_rmse": 1105691.768063018, "cv_r2": 0.787008368169387}, "params": {"feature_set": ["calendar", "fourier", "derived", "lags", "rolling"], "model": "lgbm_conservative"}}
+{"timestamp": "2026-04-22T11:45:03.761005", "run_name": "lgbm_full_recent_with_fourier_and_rolling", "metrics": {"mae": 14701.334445763834, "rmse": 47747.169959582265, "r2": 0.9991677273370103, "cv_mae": 569524.2117439893, "cv_rmse": 785927.8373918807, "cv_r2": 0.7733203687721041}, "params": {"feature_set": ["calendar", "fourier", "derived", "lags", "rolling"], "model": "lgbm"}}
+{"timestamp": "2026-04-22T11:46:15.861958", "run_name": "lgbm_full_2019_add_fourier_and_remove_derived", "metrics": {"mae": 14701.334445763507, "rmse": 47747.1699595822, "r2": 0.9991677273370103, "cv_mae": 569524.2117439893, "cv_rmse": 785927.8373918807, "cv_r2": 0.7733203687721041}, "params": {"feature_set": ["calendar", "fourier", "lags", "rolling"], "model": "lgbm"}}
+{"timestamp": "2026-04-22T12:42:44.260117", "run_name": "karpathy_test", "metrics": {"mae": 48741.403961939315, "rmse": 80893.64037523248, "r2": 0.9990501947861856}, "params": {"feature_set": ["calendar", "derived", "lags", "rolling", "fourier"], "model": "lgbm"}}
+{"timestamp": "2026-04-22T16:18:31.353881", "run_name": "lgbm_default", "metrics": {"mae": 48741.403961939315, "rmse": 80893.64037523248, "r2": 0.9990501947861856, "cv_mae": 772178.7795851022, "cv_rmse": 1093284.658554469, "cv_r2": 0.7914793488070982}, "params": {"feature_set": ["calendar", "derived", "lags", "rolling", "fourier"], "model": "lgbm"}}
+{"timestamp": "2026-04-22T16:34:25.974601", "run_name": "train", "metrics": {"mse": 6854783727884.293, "mae": 2042944.5581867015, "cv_mae": 373260.1982755774}, "params": {}}
+{"timestamp": "2026-04-22T16:41:04.756963", "run_name": "train", "metrics": {"mse": 12841052119993.268, "mae": 3142678.1231562, "cv_mae": 249043629.74014384}, "params": {}}
+{"timestamp": "2026-04-22T16:44:42.888479", "run_name": "train", "metrics": {"mse": 6716755337538.1455, "mae": 2026111.2585034356, "cv_mae": 370882.2794757063}, "params": {}}
+{"timestamp": "2026-04-22T16:51:17.047766", "run_name": "train", "metrics": {"mse": 8626672547370.382, "mae": 2423062.9388986966, "cv_mae": 0.15055635251032193}, "params": {}}
+{"timestamp": "2026-04-22T17:01:20.832507", "run_name": "train", "metrics": {"mse": 8716152692518.008, "mae": 2441362.559297067, "cv_mae": 0.15573823491826094}, "params": {}}
+{"timestamp": "2026-04-22T17:49:51.033776", "run_name": "train", "metrics": {"mse": 881515435622.9058, "mae": 680231.6752433982}, "params": {}}
+{"timestamp": "2026-04-22T19:59:27.743535", "run_name": "train", "metrics": {"mse": 1129754141625.039, "mae": 757911.2448361008}, "params": {}}
+{"timestamp": "2026-04-22T20:00:25.540144", "run_name": "train", "metrics": {"mse": 1246784614369.3735, "mae": 822701.1583993264}, "params": {}}
+{"timestamp": "2026-04-22T20:00:57.668509", "run_name": "train", "metrics": {"mse": 1358036889375.3242, "mae": 864403.2970474998}, "params": {}}
+{"timestamp": "2026-04-22T20:01:41.221285", "run_name": "train", "metrics": {"mse": 1590177022228.0112, "mae": 887937.1255194821}, "params": {}}
+{"timestamp": "2026-04-22T20:11:37.324596", "run_name": "train", "metrics": {"mse": 958418638961.4767, "mae": 676750.1411749587}, "params": {}}
+{"timestamp": "2026-04-22T20:25:12.902526", "run_name": "train", "metrics": {"mse": 1088384283579.2189, "mae": 779287.6907547123}, "params": {}}
+{"timestamp": "2026-04-22T20:26:58.361273", "run_name": "train", "metrics": {"mse": 1124121389778.7388, "mae": 810967.7005570381}, "params": {}}
+{"timestamp": "2026-04-22T20:30:21.677047", "run_name": "train", "metrics": {"mse": 1896477922419.9985, "mae": 1080625.9091900438}, "params": {}}
+{"timestamp": "2026-04-22T20:31:42.179004", "run_name": "train", "metrics": {"mse": 1124121389778.7314, "mae": 810967.7005570373}, "params": {}}
+{"timestamp": "2026-04-22T20:34:10.405163", "run_name": "train", "metrics": {"mse": 1059709868635.4579, "mae": 727500.9966142763}, "params": {}}
+{"timestamp": "2026-04-22T20:36:43.322143", "run_name": "train", "metrics": {"mse": 980735585142.0027, "mae": 702156.1078032765}, "params": {}}
+{"timestamp": "2026-04-22T20:40:12.841769", "run_name": "train", "metrics": {"mse": 980735585142.0021, "mae": 702156.1078032764}, "params": {}}
+{"timestamp": "2026-04-22T20:44:31.140055", "run_name": "train", "metrics": {"mse": 1280148915127.0803, "mae": 826378.1124034725}, "params": {}}
+{"timestamp": "2026-04-22T20:47:09.499024", "run_name": "train", "metrics": {"mse": 926035163759.7594, "mae": 666881.5415731862}, "params": {}}
+{"timestamp": "2026-04-22T20:49:56.841742", "run_name": "train", "metrics": {"mse": 926035163759.7606, "mae": 666881.5415731865}, "params": {}}
+{"timestamp": "2026-04-22T20:52:06.491531", "run_name": "train", "metrics": {"mse": 1071890955701.8575, "mae": 764659.8664919834}, "params": {}}
+{"timestamp": "2026-04-22T20:54:00.507244", "run_name": "train", "metrics": {"mse": 926035163759.762, "mae": 666881.5415731877}, "params": {}}
+{"timestamp": "2026-04-22T20:55:19.179893", "run_name": "train", "metrics": {"mse": 942411127555.1224, "mae": 678598.136113063}, "params": {}}
+{"timestamp": "2026-04-22T20:56:44.232526", "run_name": "train", "metrics": {"mse": 926174933565.4661, "mae": 691505.676283126}, "params": {}}
+{"timestamp": "2026-04-22T22:21:32.039002", "run_name": "train", "metrics": {"mse": 1088384283579.2189, "mae": 779287.6907547123}, "params": {}}
+{"timestamp": "2026-04-22T22:22:11.073548", "run_name": "train", "metrics": {"mse": 1085218270169.5297, "mae": 765739.5787739189}, "params": {}}
+{"timestamp": "2026-04-22T22:22:52.532133", "run_name": "train", "metrics": {"mse": 1062060436654.7767, "mae": 760128.9281245385}, "params": {}}
+{"timestamp": "2026-04-22T22:23:25.951050", "run_name": "train", "metrics": {"mse": 1047148981732.3907, "mae": 734480.3655065084}, "params": {}}
+{"timestamp": "2026-04-22T22:24:04.678365", "run_name": "train", "metrics": {"mse": 1047148981732.3907, "mae": 734480.3655065084}, "params": {}}
+{"timestamp": "2026-04-22T22:24:41.616804", "run_name": "train", "metrics": {"mse": 1209710778903.1252, "mae": 801862.8297936263}, "params": {}}
+{"timestamp": "2026-04-22T22:25:22.951399", "run_name": "train", "metrics": {"mse": 1209710778903.1252, "mae": 801862.8297936263}, "params": {}}
+{"timestamp": "2026-04-22T22:26:14.338237", "run_name": "train", "metrics": {"mse": 1075367422510.8894, "mae": 738247.2309981419}, "params": {}}
+{"timestamp": "2026-04-22T22:26:47.393049", "run_name": "train", "metrics": {"mse": 1047148981732.3907, "mae": 734480.3655065084}, "params": {}}
+{"timestamp": "2026-04-22T22:39:18.870872", "run_name": "train", "metrics": {"mse": 1088384283579.2189, "mae": 779287.6907547123}, "params": {}}
+{"timestamp": "2026-04-22T22:39:51.462191", "run_name": "train", "metrics": {"mse": 993111192503.915, "mae": 740023.8034366568}, "params": {}}
+{"timestamp": "2026-04-22T22:40:27.196541", "run_name": "train", "metrics": {"mse": 1086008507171.9193, "mae": 779029.659742514}, "params": {}}
+{"timestamp": "2026-04-22T22:41:02.188212", "run_name": "train", "metrics": {"mse": 1043760149940.0021, "mae": 749738.5595992395}, "params": {}}
+{"timestamp": "2026-04-22T22:41:34.922234", "run_name": "train", "metrics": {"mse": 1094616599006.0808, "mae": 779565.6043303767}, "params": {}}
+{"timestamp": "2026-04-22T22:42:15.611035", "run_name": "train", "metrics": {"mse": 1094616599006.0808, "mae": 779565.6043303767}, "params": {}}
+{"timestamp": "2026-04-22T22:42:52.968929", "run_name": "train", "metrics": {"mse": 1086008507171.9193, "mae": 779029.659742514}, "params": {}}
+{"timestamp": "2026-04-22T22:49:28.029578", "run_name": "train", "metrics": {"mse": 7035473262472.443, "mae": 2096036.883822773}, "params": {}}
+{"timestamp": "2026-04-22T22:54:37.453864", "run_name": "train", "metrics": {"mse": 6147646001533.5205, "mae": 2162526.268862617}, "params": {}}
+{"timestamp": "2026-04-22T23:16:30.551736", "run_name": "train", "metrics": {"mse": 934207447458.0608, "mae": 695825.8762925717}, "params": {}}
+{"timestamp": "2026-04-22T23:20:36.451084", "run_name": "train", "metrics": {"mse": 934207447458.0608, "mae": 695825.8762925717}, "params": {}}
+{"timestamp": "2026-04-22T23:21:11.458106", "run_name": "train", "metrics": {"mse": 1073198689658.3407, "mae": 753841.768271164}, "params": {}}
+{"timestamp": "2026-04-22T23:21:45.543301", "run_name": "train", "metrics": {"mse": 1073198689658.3407, "mae": 753841.768271164}, "params": {}}
+{"timestamp": "2026-04-22T23:22:20.021907", "run_name": "train", "metrics": {"mse": 1073198689658.3362, "mae": 753841.7682711801}, "params": {}}
+{"timestamp": "2026-04-22T23:23:08.834173", "run_name": "train", "metrics": {"mse": 1073198689658.3362, "mae": 753841.7682711801}, "params": {}}
+{"timestamp": "2026-04-22T23:23:43.078608", "run_name": "train", "metrics": {"mse": 1073198689658.3362, "mae": 753841.7682711801}, "params": {}}

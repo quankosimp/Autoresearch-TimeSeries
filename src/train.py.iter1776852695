@@ -1,0 +1,143 @@
+"""
+train.py — Sales Forecasting pipeline (agent modifies this file)
+"""
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import lightgbm as lgb
+from sklearn.linear_model import Ridge
+from sklearn.ensemble import StackingRegressor
+from xgboost import XGBRegressor
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+
+from data_loader import load_config as load_data_cfg, load_full_feature_base
+from feature_engineering import build_features, get_feature_columns
+from evaluator import evaluate, print_metrics, time_series_cv, log_experiment
+
+SEED = 42
+np.random.seed(SEED)
+
+HOLDOUT_START = "2022-01-01"
+HOLDOUT_END   = "2022-12-31"
+
+# ---------------------------------------------------------------------------
+# Hyperparameters — agent edits these
+# ---------------------------------------------------------------------------
+
+TRAIN_START  = "2019-01-01"
+FEATURE_SET  = ["calendar", "fourier", "derived", "lags", "rolling"]
+LGB_PARAMS = {
+    "n_estimators": 500,
+    "learning_rate": 0.03,
+    "num_leaves": 31,
+    "min_child_samples": 20,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "random_state": SEED,
+}
+XGB_PARAMS = {
+    "n_estimators": 500,
+    "learning_rate": 0.03,
+    "max_depth": 6,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "random_state": SEED,
+}
+RIDGE_PARAMS = {
+    "alpha": 1.0,
+    "random_state": SEED
+}
+
+# ---------------------------------------------------------------------------
+# Recursive forecast
+# ---------------------------------------------------------------------------
+
+def recursive_forecast(history_df, future_dates, model, feature_cols, feature_set):
+    working = history_df[["Date", "Revenue", "COGS"]].copy().reset_index(drop=True)
+    preds = []
+    for date in future_dates:
+        working = pd.concat([working, pd.DataFrame([{"Date": date, "Revenue": np.nan, "COGS": 0.0}])], ignore_index=True)
+        feat = build_features(working, feature_set=feature_set)
+        row = feat.iloc[[-1]].reindex(columns=feature_cols, fill_value=0).fillna(0)
+        pred = max(0.0, float(model.predict(row)[0]))
+        working.loc[working.index[-1], "Revenue"] = pred
+        preds.append(pred)
+    return np.array(preds)
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
+
+def run(run_name="train"):
+    data_cfg = load_data_cfg()
+    base_df  = load_full_feature_base(data_cfg)
+    base_df  = base_df[base_df["Date"] < HOLDOUT_START]
+    base_df  = base_df[base_df["Date"] >= TRAIN_START].copy().reset_index(drop=True)
+    print(f"Train: {TRAIN_START} → {base_df['Date'].max().date()}  ({len(base_df)} rows)")
+
+    train_feat   = build_features(base_df, feature_set=FEATURE_SET)
+    feature_cols = get_feature_columns(train_feat)
+    X_train      = train_feat[feature_cols].fillna(0)
+    y_train      = train_feat["Revenue"]
+
+    print(f"Features: {X_train.shape}")
+
+    weights = np.linspace(0.5, 1.5, len(X_train))
+
+    # CV
+    print("\n--- CV ---")
+    base_model_1 = lgb.LGBMRegressor(**LGB_PARAMS)
+    base_model_2 = XGBRegressor(**XGB_PARAMS)
+    meta_model = Ridge(**RIDGE_PARAMS)
+    model = StackingRegressor(
+        estimators=[('lgb', base_model_1), ('xgb', base_model_2)],
+        final_estimator=meta_model,
+        n_jobs=-1
+    )
+    cv_results = time_series_cv(model, X_train, y_train, n_splits=5)
+    cv_mae  = np.mean([m["mae"]  for m in cv_results])
+    cv_rmse = np.mean([m["rmse"] for m in cv_results])
+    print(f"CV  MAE={cv_mae:,.0f}  RMSE={cv_rmse:,.0f}")
+
+    # Final fit
+    print("\n--- Final fit ---")
+    model.fit(X_train, y_train, sample_weight=weights)
+
+    # Holdout forecast
+    print("\n--- Holdout forecast ---")
+    holdout_dates = pd.date_range(HOLDOUT_START, HOLDOUT_END, freq="D")
+    holdout_preds = recursive_forecast(
+        history_df=base_df[["Date", "Revenue", "COGS"]],
+        future_dates=holdout_dates,
+        model=model,
+        feature_cols=feature_cols,
+        feature_set=FEATURE_SET,
+    )
+
+    # Score
+    all_data    = load_full_feature_base(data_cfg)
+    holdout_true = all_data[
+        (all_data["Date"] >= HOLDOUT_START) & (all_data["Date"] <= HOLDOUT_END)
+    ]["Revenue"].values
+    holdout_mse = float(np.mean((holdout_true - holdout_preds) ** 2))
+    holdout_mae = float(np.mean(np.abs(holdout_true - holdout_preds)))
+    print(f"holdout_mse: {holdout_mse:.2f}")
+    print(f"holdout_mae: {holdout_mae:.2f}")
+
+    # Save
+    out = ROOT / "experiments" / "holdout_preds.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({"Date": holdout_dates.strftime("%Y-%m-%d"), "Revenue": holdout_preds}).to_csv(out, index=False)
+    print(f"Saved → {out}")
+
+    log_experiment(run_name=run_name, metrics={"mse": holdout_mse, "mae": holdout_mae, "cv_mae": cv_mae})
+    return {"mse": holdout_mse, "mae": holdout_mae}
+
+
+if __name__ == "__main__":
+    run()

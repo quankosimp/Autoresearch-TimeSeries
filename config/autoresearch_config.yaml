@@ -1,0 +1,17 @@
+# Autoresearch loop configuration
+
+loop:
+  max_iterations: 20
+  patience: 5
+
+experiment_log: experiments/logs/autoresearch_log.jsonl
+
+llm:
+  provider: openai
+  model: gpt-4o
+  temperature: 0.5
+  system_prompt: >
+    You are an expert ML researcher doing controlled experiments on a time-series forecasting model.
+    Each experiment must change EXACTLY ONE axis (TRAIN_START, MODEL_PARAMS, features, or sample weights).
+    Do not add new model types. Do not use random splits. Keep changes minimal and targeted.
+    Return ONLY complete Python code for train.py, no explanation.

@@ -1,0 +1,272 @@
+"""
+train.py
+--------
+Train and predict pipeline for Part 3 – Sales Forecasting.
+
+Key improvement: recursive forecast for test set — predict one day at a time,
+feed predictions back as lag features (same approach as the reference script).
+
+Usage:
+    python src/train.py --run-name baseline_lgbm
+"""
+
+import argparse
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import yaml
+import lightgbm as lgb
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+
+from data_loader import load_config as load_data_cfg, load_full_feature_base, load_sample_submission
+from feature_engineering import build_features, get_feature_columns
+from evaluator import evaluate, print_metrics, time_series_cv, make_submission, log_experiment
+
+
+SEED = 42
+np.random.seed(SEED)
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def load_model_cfg() -> dict:
+    with open(ROOT / "config" / "model_config.yaml") as f:
+        return yaml.safe_load(f)
+
+
+def build_model(model_name: str, params: dict):
+    if model_name == "xgb":
+        from xgboost import XGBRegressor
+        return XGBRegressor(**params)
+    return lgb.LGBMRegressor(**params)
+
+
+def fit_model(model, X, y, model_name: str):
+    if model_name == "lgbm":
+        model.fit(X, y, callbacks=[lgb.log_evaluation(-1)])
+    elif model_name == "xgb":
+        model.fit(X, y, verbose=False)
+    else:
+        model.fit(X, y)
+    return model
+
+
+# ---------------------------------------------------------------------------
+# Recursive forecast (correct lag handling for test set)
+# ---------------------------------------------------------------------------
+
+def recursive_forecast(
+    history_df: pd.DataFrame,       # full train data with Revenue + COGS
+    future_dates: pd.DatetimeIndex,  # test dates to predict
+    model,                           # fitted Revenue model
+    feature_cols: list[str],
+    feature_set: list[str],
+) -> np.ndarray:
+    """
+    Predict one day at a time.
+    After each prediction, append the predicted Revenue back into working history
+    so that lag/rolling features for the next day are correct.
+    """
+    working = history_df[["Date", "Revenue", "COGS"]].copy().reset_index(drop=True)
+    preds = []
+
+    for date in future_dates:
+        # Append placeholder row
+        new_row = pd.DataFrame([{"Date": date, "Revenue": np.nan, "COGS": 0.0}])
+        working = pd.concat([working, new_row], ignore_index=True)
+
+        # Build features on the growing history
+        feat = build_features(working, feature_set=feature_set)
+        # Only use feature_cols that exist in this row (external cols absent in test → 0)
+        available = [c for c in feature_cols if c in feat.columns]
+        last_row = feat.iloc[[-1]][available].reindex(columns=feature_cols, fill_value=0)
+
+        # Handle any remaining NaN (very early lags)
+        last_row = last_row.fillna(0)
+
+        pred = float(model.predict(last_row)[0])
+        pred = max(0.0, pred)
+
+        # Fill predicted Revenue back so next iteration has correct lags
+        working.loc[working.index[-1], "Revenue"] = pred
+        preds.append(pred)
+
+    return np.array(preds)
+
+
+# ---------------------------------------------------------------------------
+# Main training pipeline
+# ---------------------------------------------------------------------------
+
+def run(
+    run_name: str = "lgbm_default",
+    feature_set: list[str] | None = None,
+    model_name: str = "lgbm",
+    train_start: str | None = None,
+    do_cv: bool = True,
+    generate_submission: bool = True,
+) -> dict:
+    if feature_set is None:
+        feature_set = ["calendar", "derived", "lags", "rolling", "fourier"]
+
+    print(f"\n{'='*60}")
+    print(f"Run: {run_name}  |  model={model_name}  |  features={feature_set}")
+    print("="*60)
+
+    # 1. Load data
+    data_cfg  = load_data_cfg()
+    model_cfg = load_model_cfg()
+
+    base_df    = load_full_feature_base(data_cfg)   # full history
+    sample_sub = load_sample_submission(data_cfg)
+
+    # Default train_start: use all available data
+    cutoff = train_start or "2012-01-01"
+    base_df = base_df[base_df["Date"] >= cutoff].copy().reset_index(drop=True)
+    print(f"Train period: {cutoff} → {base_df['Date'].max().date()}  ({len(base_df)} rows)")
+
+    # 2. Build features on TRAIN only (no test contamination)
+    train_feat = build_features(base_df, feature_set=feature_set)
+
+    # Strip external cols that won't be available during recursive forecast
+    # (order_count, sessions, etc. come from load_full_feature_base but
+    #  are absent in the minimal working history used in recursive_forecast)
+    _safe_prefixes = (
+        "day_", "week_", "month", "quarter", "year", "is_", "trend_",
+        "post_", "odd_", "sin_", "cos_", "Revenue_", "COGS_",
+        "gross_", "margin_", "rev_cogs",
+    )
+    all_feat_cols = get_feature_columns(train_feat)
+    feature_cols = [c for c in all_feat_cols
+                    if any(c.startswith(p) for p in _safe_prefixes)]
+
+    X_train = train_feat[feature_cols]
+    y_train = train_feat["Revenue"]
+
+    # Drop rows where too many lag features are NaN (very start of series)
+    valid_rows = X_train.dropna(thresh=len(feature_cols) // 2).index
+    X_train = X_train.loc[valid_rows]
+    y_train = y_train.loc[valid_rows]
+
+    print(f"Train shape: {X_train.shape}")
+
+    # 3. Sample weights — upweight recent years
+    weights = np.linspace(0.5, 1.5, len(X_train))
+    weights[train_feat.loc[valid_rows, "year"].values >= 2019] += 0.2
+
+    # 4. Model
+    params = model_cfg["models"][model_name].copy()
+    # lgbm_complex / lgbm_conservative are lgbm variants
+    base_model_name = "lgbm" if model_name in ("lgbm_complex", "lgbm_conservative") else model_name
+    model = build_model(base_model_name, params)
+
+    # 5. Cross-validation (on train features — no recursive needed for CV)
+    cv_metrics = {}
+    if do_cv:
+        print("\n--- Time-Series CV ---")
+        fold_results = time_series_cv(
+            build_model(base_model_name, params),  # fresh model for CV
+            X_train, y_train,
+            n_splits=model_cfg["cross_validation"]["n_splits"],
+            gap=model_cfg["cross_validation"].get("gap", 0),
+        )
+        cv_metrics = {
+            "cv_mae":  np.mean([m["mae"]  for m in fold_results]),
+            "cv_rmse": np.mean([m["rmse"] for m in fold_results]),
+            "cv_r2":   np.mean([m["r2"]   for m in fold_results]),
+        }
+
+    # 6. Final fit on full train set with sample weights
+    print("\n--- Final fit ---")
+    if model_name in ("lgbm", "lgbm_complex", "lgbm_conservative"):
+        model.fit(X_train, y_train,
+                  sample_weight=weights,
+                  callbacks=[lgb.log_evaluation(-1)])
+    elif model_name == "xgb":
+        model.fit(X_train, y_train, sample_weight=weights, verbose=False)
+    else:
+        model.fit(X_train, y_train)
+
+    train_preds = model.predict(X_train)
+    train_metrics = evaluate(y_train, train_preds)
+    print_metrics(train_metrics, prefix="train (in-sample)")
+
+    # 7. Recursive forecast on test set
+    print("\n--- Recursive forecast ---")
+    future_dates = pd.DatetimeIndex(sample_sub["Date"].sort_values())
+    test_preds = recursive_forecast(
+        history_df=base_df[["Date", "Revenue", "COGS"]],
+        future_dates=future_dates,
+        model=model,
+        feature_cols=feature_cols,
+        feature_set=feature_set,
+    )
+    print(f"Forecast: {len(test_preds)} days  |  mean={test_preds.mean():,.0f}  min={test_preds.min():,.0f}  max={test_preds.max():,.0f}")
+
+    # 7b. Holdout predictions for Karpathy-style scoring (2022 = holdout year)
+    # Only written when training cutoff is before 2022
+    HOLDOUT_START = "2022-01-01"
+    HOLDOUT_END   = "2022-12-31"
+    if pd.Timestamp(cutoff) < pd.Timestamp(HOLDOUT_START):
+        all_data = load_full_feature_base(data_cfg)
+        holdout_dates = pd.date_range(HOLDOUT_START, HOLDOUT_END, freq="D")
+        # Build train up to holdout, then recursive-forecast holdout
+        train_for_holdout = all_data[all_data["Date"] < HOLDOUT_START].copy()
+        train_for_holdout = train_for_holdout[train_for_holdout["Date"] >= cutoff].copy()
+        holdout_preds_arr = recursive_forecast(
+            history_df=train_for_holdout[["Date", "Revenue", "COGS"]],
+            future_dates=holdout_dates,
+            model=model,
+            feature_cols=feature_cols,
+            feature_set=feature_set,
+        )
+        holdout_preds_arr = np.clip(holdout_preds_arr, 0, None)
+        holdout_preds_df = pd.DataFrame({"Date": holdout_dates.strftime("%Y-%m-%d"), "Revenue": holdout_preds_arr})
+        holdout_path = ROOT / "experiments" / "holdout_preds.csv"
+        holdout_path.parent.mkdir(parents=True, exist_ok=True)
+        holdout_preds_df.to_csv(holdout_path, index=False)
+        print(f"Holdout preds saved → {holdout_path}")
+
+    # 8. Submission
+    if generate_submission:
+        sample_path = ROOT / data_cfg["paths"]["raw_dir"] / data_cfg["files"]["sample_submission"]
+        make_submission(
+            dates=future_dates,
+            revenue_preds=test_preds,
+            cogs_preds=None,
+            sample_submission_path=sample_path,
+            run_name=run_name,
+        )
+
+    # 9. Log
+    all_metrics = {**train_metrics, **cv_metrics}
+    log_experiment(run_name=run_name, metrics=all_metrics,
+                   params={"feature_set": feature_set, "model": model_name})
+
+    return all_metrics
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--run-name", default="lgbm_default")
+    parser.add_argument("--model", default="lgbm")
+    parser.add_argument("--no-cv", action="store_true")
+    parser.add_argument("--no-submit", action="store_true")
+    args = parser.parse_args()
+
+    run(
+        run_name=args.run_name,
+        model_name=args.model,
+        do_cv=not args.no_cv,
+        generate_submission=not args.no_submit,
+    )

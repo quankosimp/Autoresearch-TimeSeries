@@ -1,0 +1,17 @@
+# Core data stack
+numpy>=1.26
+pandas>=2.2
+pyarrow>=15.0          # for .parquet support (data_loader)
+pyyaml>=6.0
+
+# ML models
+lightgbm>=4.3
+xgboost>=2.0
+scikit-learn>=1.4
+prophet>=1.1           # facebook prophet baseline
+
+# LLM
+openai>=1.30
+
+# Utils
+python-dotenv>=1.0

@@ -1,0 +1,41 @@
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  submissions_dir: submissions
+  models_dir: models/saved
+  experiments_dir: experiments/logs
+
+files:
+  # Master tables
+  products: products.csv
+  customers: customers.csv
+  promotions: promotions.csv
+  geography: geography.csv
+
+  # Transaction tables
+  orders: orders.csv
+  order_items: order_items.csv
+  payments: payments.csv
+  shipments: shipments.csv
+  returns: returns.csv
+  reviews: reviews.csv
+
+  # Analytical tables
+  sales_train: sales.csv
+  sales_test: sales_test.csv        # hidden on Kaggle
+  sample_submission: sample_submission.csv
+
+  # Operational tables
+  inventory: inventory.csv
+  web_traffic: web_traffic.csv
+
+
+date_ranges:
+  train_start: "2012-07-04"
+  train_end:   "2022-12-31"
+  test_start:  "2023-01-01"
+  test_end:    "2024-07-01"
+
+target_col: Revenue
+date_col: Date
+seed: 42

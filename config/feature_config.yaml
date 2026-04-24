@@ -1,0 +1,48 @@
+# Feature engineering configuration for Sales Forecasting (Part 3)
+# IMPORTANT: No leakage — Revenue/COGS from test set must NEVER be used as features.
+
+lag_features:
+  target: Revenue
+  lags: [1, 2, 3, 7, 14, 21, 28, 30, 60, 90, 180, 365]
+
+rolling_features:
+  windows: [7, 14, 30, 60, 90, 180, 365]
+  functions: [mean, std, min, max, median]
+
+calendar_features:
+  - day_of_week        # 0=Mon … 6=Sun
+  - day_of_month
+  - week_of_year
+  - month
+  - quarter
+  - year
+  - is_weekend
+  - is_month_start
+  - is_month_end
+  - is_quarter_start
+  - is_quarter_end
+  - day_of_year
+
+# External signals derived from raw tables (no Revenue/COGS leakage)
+external_features:
+  orders_daily:         # join orders → agg per date
+    - order_count
+    - cancelled_ratio
+    - cod_ratio
+  web_traffic_daily:    # web_traffic.csv
+    - sessions
+    - unique_visitors
+    - bounce_rate
+    - avg_session_duration_sec
+  promotions_active:    # count active promos per day
+    - active_promo_count
+    - has_percentage_promo
+    - has_fixed_promo
+
+fourier_features:
+  periods: [7, 30.5, 91.25, 365.25]
+  orders: [1, 2, 3]
+
+drop_cols_before_train:
+  - Date
+  - COGS            # COGS from train is allowed; but careful with test
